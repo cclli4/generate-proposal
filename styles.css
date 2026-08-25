@@ -1,0 +1,185 @@
+:root{
+  --navy:#0f2440;
+  --navy-2:#1c3a63;
+  --gold:#9c7a3f;
+  --paper:#f5f6f8;
+  --card:#ffffff;
+  --ink:#1c2733;
+  --muted:#5c6a7a;
+  --line:#e2e6ec;
+  --danger:#c0392b;
+  --radius:10px;
+  --font-display: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  font-family: var(--font-body);
+  background:var(--paper);
+  color:var(--ink);
+}
+.wrap{max-width:920px;margin:0 auto;padding:32px 20px 80px;}
+.hero{
+  background:linear-gradient(160deg,var(--navy),var(--navy-2));
+  color:#fff;
+  border-radius:16px;
+  padding:36px 32px;
+  text-align:center;
+}
+.hero .badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.12);
+  border-radius:999px;padding:6px 16px;font-size:12.5px;margin-bottom:18px;
+  font-weight:500;letter-spacing:.01em;
+}
+.hero h1{margin:0 0 12px;font-size:32px;font-family:var(--font-display);font-weight:600;letter-spacing:-0.01em;}
+.hero p{margin:0 auto;max-width:640px;color:#cfd8e6;line-height:1.65;font-size:14.5px;}
+
+/* --- Icon system (inline SVG sprite via <use>) --- */
+.icon{
+  width:18px;height:18px;flex-shrink:0;
+  stroke:currentColor;fill:none;
+  stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+}
+.icon-sprite{position:absolute;width:0;height:0;overflow:hidden;}
+
+/* --- Chapter (BAB) numbered badge — used instead of icons since these are a true sequence --- */
+.bab-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:28px;height:28px;padding:0 6px;
+  border-radius:6px;background:var(--navy);color:#fff;
+  font-family:var(--font-body);font-size:12px;font-weight:700;letter-spacing:.02em;
+  flex-shrink:0;
+}
+
+.steps{display:flex;align-items:flex-start;justify-content:center;gap:0;margin:34px 0;}
+.step{display:flex;flex-direction:column;align-items:center;position:relative;flex:1;max-width:180px;}
+.step .dot{
+  width:38px;height:38px;border-radius:50%;
+  background:#fff;border:2px solid var(--line);color:var(--muted);
+  display:flex;align-items:center;justify-content:center;font-weight:700;
+  transition:.2s;
+}
+.step.active .dot{background:var(--navy);border-color:var(--navy);color:#fff;}
+.step.done .dot{background:var(--navy);border-color:var(--navy);color:#fff;}
+.step .label{font-size:12.5px;margin-top:8px;color:var(--muted);font-weight:600;text-align:center;}
+.step.active .label{color:var(--navy);}
+.connector{flex:1;height:2px;background:var(--line);margin-top:19px;}
+.connector.done{background:var(--navy);}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:28px 30px;margin-bottom:20px;
+}
+.section-title{
+  display:flex;align-items:center;gap:10px;font-size:16.5px;font-weight:600;color:var(--navy);
+  margin:0 0 6px;padding-bottom:12px;border-bottom:1px solid var(--line);
+  letter-spacing:.01em;
+}
+.section-title.sub{color:var(--gold);}
+.section-sub{color:var(--muted);font-weight:500;font-size:13px;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;margin-top:18px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field.full{grid-column:1/-1;}
+label{font-size:13.5px;font-weight:600;color:var(--ink);}
+label .req{color:var(--danger);}
+label .opt{color:var(--muted);font-weight:400;}
+input[type=text],input[type=email],input[type=tel],input[type=number],input[type=date],textarea,select{
+  border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;
+  font-family:inherit;background:#fff;color:var(--ink);
+}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--navy-2);outline-offset:1px;}
+textarea{resize:vertical;min-height:70px;}
+.hint{font-size:12.5px;color:var(--muted);margin-top:-2px;}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin-top:14px;}
+.chk{display:flex;align-items:center;gap:9px;font-size:14px;}
+.chk input{width:16px;height:16px;}
+.note-box{
+  background:#f2f6fb;border:1px solid #dbe6f3;border-radius:8px;padding:14px 16px;
+  font-size:13px;color:var(--navy-2);margin-top:16px;line-height:1.6;
+}
+.promptbar{display:flex;align-items:center;justify-content:space-between;margin-top:16px;}
+.btn-row{display:flex;gap:8px;}
+button{
+  font-family:inherit;font-size:13.5px;font-weight:600;border-radius:7px;
+  padding:8px 16px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);
+}
+button.primary{background:var(--navy);border-color:var(--navy);color:#fff;}
+button.primary:hover{background:var(--navy-2);}
+button.ghost{background:#fff;}
+button:disabled{opacity:.5;cursor:not-allowed;}
+.nav-row{display:flex;justify-content:space-between;margin-top:6px;}
+table.peserta{width:100%;border-collapse:collapse;margin-top:14px;}
+table.peserta th{
+  background:#f2f4f7;text-align:left;font-size:12.5px;padding:9px 8px;color:var(--muted);
+  border-bottom:1px solid var(--line);
+}
+table.peserta td{padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
+table.peserta input,table.peserta select{width:100%;padding:7px 8px;font-size:13px;}
+table.peserta td.noc{width:34px;text-align:center;padding-top:14px;color:var(--muted);font-size:13px;}
+.rm-btn{background:#fff;color:var(--danger);border-color:#f0c9c3;padding:6px 10px;}
+.add-row{display:flex;justify-content:flex-end;margin-bottom:6px;}
+.file-block{display:flex;flex-direction:column;gap:8px;}
+input[type=file]{font-size:13px;}
+.manual-chk{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);margin-bottom:4px;}
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px;}
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:var(--navy);color:#fff;padding:12px 22px;border-radius:8px;font-size:14px;
+  box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:.25s;z-index:50;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+.required-err{border-color:var(--danger) !important;}
+
+/* --- Lampiran dinamis --- */
+.lampiran-card{
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:16px 18px;
+  margin-top:16px;
+  background:#fafcff;
+  position:relative;
+}
+.lampiran-card .lampiran-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:12px;
+  gap:10px;
+}
+.lampiran-card .lampiran-no{
+  font-weight:700;color:var(--navy);
+  background:#e6ecf5;border-radius:6px;
+  padding:4px 12px;font-size:13px;
+  min-width:40px;text-align:center;
+}
+.lampiran-card .lampiran-title-input{
+  flex:1;
+}
+.lampiran-card .lampiran-title-input input{
+  width:100%;
+  padding:8px 12px;font-size:14px;
+}
+.lampiran-card .lampiran-rm{
+  background:#fff;color:var(--danger);border-color:#f0c9c3;
+  padding:7px 12px;
+}
+.lampiran-card .lampiran-files{
+  border-top:1px dashed var(--line);
+  padding-top:12px;
+}
+.lampiran-card .lampiran-files .manual-chk{
+  margin-top:2px;margin-bottom:8px;
+}
+.lampiran-card .file-count{
+  display:inline-block;
+  margin-top:6px;
+  font-size:12.5px;color:var(--muted);
+  background:#eef2f7;
+  padding:3px 10px;border-radius:999px;
+}
+@media(max-width:640px){
+  .grid{grid-template-columns:1fr;}
+  .checks{grid-template-columns:1fr;}
+  .hero{padding:26px 18px;}
+  .hero h1{font-size:24px;}
+  .step .label{display:none;}
+}

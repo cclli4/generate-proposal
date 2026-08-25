@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generate Proposal TMT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  if (typeof pdfjsLib !== 'undefined') {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+</script>
+</head>
+<body>
+<svg class="icon-sprite" aria-hidden="true">
+  <symbol id="ic-landmark" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M4 21V10l8-5 8 5v11"/><path d="M8 21v-7M12 21v-7M16 21v-7"/></symbol>
+  <symbol id="ic-building" viewBox="0 0 24 24"><path d="M6 21V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16"/><path d="M4 21h16"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/></symbol>
+  <symbol id="ic-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></symbol>
+  <symbol id="ic-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></symbol>
+  <symbol id="ic-sparkle" viewBox="0 0 24 24"><path d="M12 2l1.6 5.4L19 9l-5.4 1.6L12 16l-1.6-5.4L5 9l5.4-1.6L12 2z"/><path d="M19 14l.7 2.3L22 17l-2.3.7L19 20l-.7-2.3L16 17l2.3-.7L19 14z"/></symbol>
+  <symbol id="ic-pen" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></symbol>
+  <symbol id="ic-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="ic-paperclip" viewBox="0 0 24 24"><path d="M21.44 11.05 12.25 20.24a5 5 0 0 1-7.07-7.07l9.19-9.19a3.33 3.33 0 0 1 4.71 4.71l-9.2 9.19a1.67 1.67 0 0 1-2.36-2.36l8.49-8.48"/></symbol>
+  <symbol id="ic-list-check" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></symbol>
+  <symbol id="ic-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2.05V17h6v-.25c0-.85.4-1.55 1-2.05A7 7 0 0 0 12 2z"/></symbol>
+</svg>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="badge"><svg class="icon" width="14" height="14"><use href="#ic-landmark"/></svg>Balai Besar Pelatihan Vokasi dan Produktivitas Serang</div>
+    <h1>Generate Proposal TMT</h1>
+    <p>Isi data di bawah ini untuk membuat Surat Permohonan Proposal Tailor Made Training (TMT) kepada Balai Besar Pelatihan Vokasi dan Produktivitas (BBPVP) Serang. Dokumen langsung terunduh setelah Anda klik "Generate &amp; Unduh Proposal".</p>
+  </div>
+
+  <div class="steps" id="stepsBar"></div>
+
+  <!-- ============================================================= -->
+  <!-- STEP 1 — Sumber: sections/step1-data-lembaga.html             -->
+  <!-- ============================================================= -->
+  <section class="stepPane" data-step="1">
+    <div class="card">
+      <div class="section-title"><svg class="icon"><use href="#ic-building"/></svg>Identitas Lembaga</div>
+      <div class="grid">
+        <div class="field">
+          <label>Nama Lembaga/Perusahaan <span class="req">*</span></label>
+          <input type="text" id="namaLembaga" required>
+        </div>
+        <div class="field">
+          <label>Jenis Stakeholder <span class="req">*</span></label>
+          <select id="jenisStakeholder" required>
+            <option value="">Pilih...</option>
+            <option>Perusahaan Swasta</option>
+            <option>BUMN/BUMD</option>
+            <option>Instansi Pemerintah</option>
+            <option>Lembaga Pendidikan</option>
+            <option>Koperasi/UMKM</option>
+            <option>Organisasi/Yayasan</option>
+            <option>Lainnya</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Bergerak di Bidang Apa (Bidang Usaha) <span class="req">*</span></label>
+          <input type="text" id="bidangUsaha" placeholder='Contoh: Manufaktur otomotif, Perhotelan, Konstruksi, Jasa Konsultansi' required>
+          <div class="hint">Bidang/sektor usaha ini akan disebutkan pada narasi latar belakang proposal.</div>
+        </div>
+        <div class="field full">
+          <label>Alamat Lembaga <span class="req">*</span></label>
+          <textarea id="alamatLembaga" required></textarea>
+        </div>
+        <div class="field">
+          <label>Email Lembaga <span class="req">*</span></label>
+          <input type="email" id="emailLembaga" required>
+        </div>
+        <div class="field">
+          <label>Telepon Lembaga <span class="req">*</span></label>
+          <input type="tel" id="teleponLembaga" required>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:26px;"><svg class="icon"><use href="#ic-file"/></svg>Legalitas <span class="section-sub">(opsional, isi jika tersedia)</span></div>
+      <div class="grid">
+        <div class="field"><label>Nomor Akta Legalitas</label><input type="text" id="noAkta"></div>
+        <div class="field"><label>Nomor SK Kemenkumham</label><input type="text" id="noSk"></div>
+        <div class="field"><label>Nomor Domisili/NIB</label><input type="text" id="noDomisili"></div>
+      </div>
+
+      <div class="section-title" style="margin-top:26px;"><span class="bab-badge">I</span>Pendahuluan</div>
+      <div class="grid">
+        <div class="field full">
+          <label>A. Latar Belakang <span class="opt">(opsional, isi narasi latar belakang)</span></label>
+          <textarea id="latarBelakang" style="min-height:140px;" placeholder="Tuliskan narasi latar belakang mengapa pelatihan ini perlu diselenggarakan, kondisi saat ini, urgensi, dll.
+
+Contoh:
+Sehubungan dengan kebutuhan peningkatan kompetensi sumber daya manusia, dengan ini kami dari [Nama Lembaga] yang bergerak di bidang [Bidang Usaha], beralamat di [Alamat], bermaksud mengajukan permohonan penyelenggaraan pelatihan..."></textarea>
+          <div class="hint">Ini akan masuk ke BAB I bagian A. Latar Belakang. Jika kosong, akan dibuatkan otomatis.</div>
+        </div>
+        <div class="field full">
+          <label>B. Tujuan <span class="opt">(opsional, isi point-point tujuan)</span></label>
+          <textarea id="tujuan" style="min-height:100px;" placeholder="Contoh:
+1. Meningkatkan keterampilan SDM di bidang ...
+2. Menghasilkan calon tenaga kerja yang kompeten
+3. dst..."></textarea>
+        </div>
+        <div class="field full">
+          <label>C. Sasaran <span class="opt">(opsional)</span></label>
+          <textarea id="sasaran" style="min-height:100px;" placeholder="Contoh:
+1. 80% peserta lulus uji kompetensi
+2. Tercetaknya produk/jasa baru hasil pelatihan
+3. dst..."></textarea>
+        </div>
+        <div class="field full">
+          <label>D. Struktur Organisasi <span class="opt">(opsional)</span></label>
+          <textarea id="strukturOrganisasiTeks" style="min-height:90px;" placeholder="Tuliskan deskripsi struktur organisasi lembaga, atau penjelasan singkat struktur organisasi lembaga.
+
+Jika Anda mengunggah gambar/bagan di bawah, gambar tersebut akan ditampilkan langsung pada bagian ini di dokumen Word (bukan di Lampiran)."></textarea>
+          <div class="file-block" style="margin-top:10px;">
+            <label style="font-weight:500;font-size:13px;color:var(--muted);">Unggah Bagan/Gambar Struktur Organisasi <span class="opt">(opsional — jika diunggah, gambar tampil langsung di bagian ini)</span></label>
+            <input type="file" id="fileStrukturOrganisasi" accept="image/png,image/jpeg,application/pdf">
+            <div class="hint">Format: JPG, PNG, atau PDF. Maksimal 5 MB.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <!-- STEP 2 — Sumber: sections/step2-pelatihan-penandatanganan.html -->
+  <!-- ============================================================= -->
+  <section class="stepPane" data-step="2">
+    <div class="card">
+      <div class="section-title"><svg class="icon"><use href="#ic-send"/></svg>Detail Surat & Pelatihan</div>
+      <div class="grid">
+        <div class="field full">
+          <label>Judul Pelatihan yang Diminta <span class="req">*</span></label>
+          <input type="text" id="judulPelatihan" placeholder="Contoh: Robotic Welding" required>
+          <div class="hint">Cukup nama programnya saja, tanpa awalan kata "Pelatihan" — itu otomatis ditambahkan pada judul dokumen.</div>
+        </div>
+        <div class="field">
+          <label>Nomor Surat <span class="opt">(opsional, nomor surat internal lembaga Anda)</span></label>
+          <input type="text" id="nomorSurat">
+        </div>
+        <div class="field">
+          <label>Tanggal Surat</label>
+          <input type="date" id="tanggalSurat">
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:26px;"><span class="bab-badge">II</span>Rencana Penyelenggaraan Pelatihan Kerja</div>
+      <div class="grid">
+        <div class="field full">
+          <label>A. Lokasi Pelatihan <span class="opt">(opsional)</span></label>
+          <input type="text" id="lokasiPelatihan" placeholder="Contoh: Workshop internal PT Contoh Sejahtera, Serang">
+          <div class="hint">Kosongkan kalau sama dengan alamat lembaga di Langkah 1.</div>
+        </div>
+        <div class="field full">
+          <label>B. Program Pelatihan <span class="opt">(opsional, isi rincian program/materi)</span></label>
+          <textarea id="programPelatihan" style="min-height:110px;" placeholder="Contoh:
+Pertemuan 1 : Dasar-dasar Digital Marketing
+Pertemuan 2 : Pembuatan Konten Kreatif
+Pertemuan 3 : Strategi Sosial Media
+dst..."></textarea>
+        </div>
+        <div class="field full">
+          <label>C. Metode Pelatihan dan SDM Pelatihan <span class="opt">(opsional)</span></label>
+          <textarea id="metodeSdm" style="min-height:100px;" placeholder="Contoh:
+Metode pelatihan: Ceramah interaktif, diskusi kelompok, praktek langsung (70% praktek, 30% teori)
+SDM Pelatihan / Instruktur:
+1. Nama Instruktur 1 - Bidang Digital Marketing
+2. Nama Instruktur 2 - Bidang Content Creator"></textarea>
+        </div>
+        <div class="field full">
+          <label>D. Calon Peserta Pelatihan <span class="opt">(opsional, narasi/penjelasan singkat)</span></label>
+          <textarea id="calonPesertaNarasi" style="min-height:80px;" placeholder="Contoh:
+Calon peserta pelatihan adalah anggota komunitas disabilitas di wilayah Cilegon dan sekitarnya yang berusia 17-45 tahun. Total jumlah calon peserta sebanyak 20 orang yang terdiri dari...
+
+Daftar lengkap peserta dapat diisi di Langkah 3."></textarea>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:26px;"><span class="bab-badge">III</span>Rencana Pasca Pelatihan (Program Pendampingan)</div>
+      <div class="section-sub">Opsional. Kosongkan jika ingin memakai narasi baku yang sudah disiapkan otomatis.</div>
+      <div class="grid">
+        <div class="field full">
+          <label>A. Pembuatan Grup Diskusi Virtual Pendampingan Eksklusif <span class="opt">(opsional)</span></label>
+          <textarea id="babIIIGrupDiskusi" style="min-height:90px;" placeholder="Tuliskan narasi tentang pembentukan grup diskusi virtual eksklusif untuk pendampingan pasca pelatihan (WhatsApp/Telegram/dll)."></textarea>
+        </div>
+        <div class="field full">
+          <label>B. Program Evaluasi & Pendampingan Manajemen Usaha Terpadu <span class="opt">(opsional)</span></label>
+          <textarea id="babIIIEvaluasiPendampingan" style="min-height:90px;" placeholder="Tuliskan narasi tentang program evaluasi berkala dan pendampingan manajemen usaha (keuangan, operasional, pemasaran) bagi peserta."></textarea>
+        </div>
+        <div class="field full">
+          <label>C. Akselerasi Akses Pasar dan Legalitas Melalui Jejaring Yayasan <span class="opt">(opsional)</span></label>
+          <textarea id="babIIIAksesPasarLegalitas" style="min-height:90px;" placeholder="Tuliskan narasi tentang upaya percepatan akses pasar dan pendampingan legalitas usaha melalui jejaring/kemitraan yayasan."></textarea>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:26px;"><span class="bab-badge">IV</span>Rencana Pasca Pelatihan</div>
+      <div class="section-sub">Isi narasi rencana tindak lanjut (RTL) setelah pelatihan selesai. Bisa pilih dari checklist atau tulis sendiri.</div>
+      <div class="checks">
+        <label class="chk"><input type="checkbox" value="Berwirausaha mandiri">Berwirausaha mandiri</label>
+        <label class="chk"><input type="checkbox" value="Bekerja di pemerintahan">Bekerja di pemerintahan</label>
+        <label class="chk"><input type="checkbox" value="Bekerja di industri/perusahaan">Bekerja di industri/perusahaan</label>
+        <label class="chk"><input type="checkbox" value="Bekerja pada institusi atau lembaga">Bekerja pada institusi atau lembaga</label>
+        <label class="chk"><input type="checkbox" value="Peningkatan Produktivitas/upskilling/reskilling">Peningkatan Produktivitas/upskilling/reskilling</label>
+        <label class="chk"><input type="checkbox" id="rtlLainnyaChk" value="Lainnya">Lainnya</label>
+      </div>
+      <div class="field" style="margin-top:10px;" id="rtlLainnyaWrap" hidden>
+        <input type="text" id="rtlLainnyaText" placeholder="Sebutkan rencana lainnya">
+      </div>
+      <div class="field full" style="margin-top:14px;">
+        <label>Narasi Lengkap Rencana Pasca Pelatihan <span class="opt">(opsional)</span></label>
+        <textarea id="rtlNarasi" style="min-height:100px;" placeholder="Tuliskan narasi lengkap rencana pasca pelatihan di sini.
+
+Contoh:
+Setelah pelatihan selesai, peserta diharapkan dapat menerapkan ilmu yang didapat untuk membuka usaha mandiri di bidang digital marketing. Pihak komunitas juga akan melakukan pendampingan selama 3 bulan pasca pelatihan guna memastikan keberlanjutan program..."></textarea>
+      </div>
+
+      <div class="section-title" style="margin-top:26px;"><svg class="icon"><use href="#ic-pen"/></svg>Penandatangan</div>
+      <div class="grid">
+        <div class="field"><label>Nama Penandatangan <span class="req">*</span></label><input type="text" id="namaTtd" required></div>
+        <div class="field"><label>Jabatan Penandatangan <span class="req">*</span></label><input type="text" id="jabatanTtd" required></div>
+        <div class="field"><label>Kota Tanda Tangan <span class="req">*</span></label><input type="text" id="kotaTtd" required></div>
+        <div class="field"><label>Tanggal Tanda Tangan</label><input type="date" id="tanggalTtd"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <!-- STEP 3 — Sumber: sections/step3-daftar-peserta.html           -->
+  <!-- ============================================================= -->
+  <section class="stepPane" data-step="3">
+    <div class="card">
+      <div class="section-title" style="justify-content:space-between;display:flex;">
+        <span style="display:flex;align-items:center;gap:10px;"><svg class="icon"><use href="#ic-users"/></svg>Daftar Calon Peserta Pelatihan</span>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:-38px;">
+        <button type="button" class="ghost" id="btnTambahPeserta">+ Tambah Peserta</button>
+      </div>
+
+      <div class="field" style="margin-top:20px;">
+        <label>Rencana Jumlah Peserta yang Akan Diikutkan <span class="opt">(opsional)</span></label>
+        <input type="number" id="jumlahPeserta" placeholder="Contoh: 20" style="max-width:220px;">
+        <div class="hint">Perkiraan jumlah peserta dipakai untuk narasi proposal, terutama kalau daftar peserta dilampirkan manual di bawah.<br>ⓘ Catatan: 1 kelas/1 paket pelatihan umumnya berjumlah 16 orang.</div>
+      </div>
+
+      <label class="manual-chk" style="margin-top:16px;">
+        <input type="checkbox" id="pesertaManualChk">
+        Daftar peserta akan dilampirkan secara manual (terpisah, tidak diisi lewat form ini)
+      </label>
+
+      <div class="field file-block" id="pesertaUploadWrap" style="margin-top:10px;" hidden>
+        <label>Unggah Data Peserta <span class="opt">(opsional — otomatis masuk ke bagian Lampiran sebagai lampiran bernomor)</span></label>
+        <input type="file" id="filePesertaData" accept="image/png,image/jpeg,application/pdf" multiple>
+        <div class="hint">Format: JPG, PNG, atau PDF. Maksimal 5 MB per file, maksimal 6 file. Jika tidak diunggah, cukup catat bahwa daftar peserta dilampirkan terpisah di luar dokumen ini.</div>
+      </div>
+
+      <div id="pesertaTableWrap">
+        <table class="peserta">
+          <thead>
+            <tr><th style="width:34px;">No</th><th>Nama</th><th>NIK</th><th>Alamat</th><th style="width:120px;">Seragam</th><th style="width:70px;"></th></tr>
+          </thead>
+          <tbody id="pesertaBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <!-- STEP 4 — Sumber: sections/step4-lampiran.html                 -->
+  <!-- ============================================================= -->
+  <section class="stepPane" data-step="4">
+    <div class="card">
+      <div class="section-title"><svg class="icon"><use href="#ic-paperclip"/></svg>Lampiran</div>
+      <div class="grid">
+        <div class="field file-block">
+          <label>Logo Lembaga <span class="req">*</span></label>
+          <input type="file" id="fileLogo" accept="image/png,image/jpeg" required>
+          <div class="hint">Format file: JPG atau PNG. Maksimal 5 MB.</div>
+        </div>
+        <div class="field file-block">
+          <label>Tanda Tangan <span class="opt">(opsional)</span></label>
+          <label class="manual-chk"><input type="checkbox" id="ttdManualChk">Dilampirkan secara manual</label>
+          <input type="file" id="fileTtd" accept="image/png,image/jpeg">
+          <div class="hint">Format file: JPG atau PNG. Maksimal 5 MB.</div>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:30px;justify-content:space-between;display:flex;">
+        <span style="display:flex;align-items:center;gap:10px;"><svg class="icon"><use href="#ic-list-check"/></svg>Lampiran Bernomor (Otomatis Masuk ke Dokumen Word)</span>
+        <button type="button" class="ghost" id="btnTambahLampiran">+ Tambah Lampiran</button>
+      </div>
+      <div class="section-sub">Lampiran berikut akan otomatis diberi nomor berurutan. File PDF akan otomatis dikonversi menjadi gambar dan ditempel di dalam dokumen Word.</div>
+      <div id="lampiranList"></div>
+
+      <div class="section-title" style="margin-top:30px;"><svg class="icon"><use href="#ic-bulb"/></svg>Contoh Format Lampiran Bawaan (Bisa Tambah Sendiri di Atas)</div>
+      <div class="note-box" style="margin-top:12px;">
+        Anda bisa menekan tombol <b>"+ Tambah Lampiran"</b> untuk menambahkan lampiran seperti:<br>
+        1. Instruktur (CV dll) — upload PDF<br>
+        2. Foto Dokumentasi A — upload JPG/PNG<br>
+        3. Foto Dokumentasi B — upload JPG/PNG<br>
+        ...dan seterusnya sesuai kebutuhan.<br><br>
+        Catatan: gambar/bagan Struktur Organisasi diunggah langsung di Langkah 1 (tampil di BAB I), dan Data Peserta bisa diunggah di Langkah 3 (otomatis masuk ke Lampiran) — keduanya tidak perlu ditambahkan lagi di sini.
+      </div>
+    </div>
+  </section>
+
+  <div class="nav-row">
+    <button type="button" class="ghost" id="btnPrev">← Sebelumnya</button>
+    <button type="button" class="primary" id="btnNext">Selanjutnya →</button>
+    <button type="button" class="primary" id="btnGenerate" hidden>Generate &amp; Unduh Proposal</button>
+  </div>
+
+  <footer>Generator Proposal TMT · Balai Besar Pelatihan Vokasi dan Produktivitas Serang</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
