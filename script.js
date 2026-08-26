@@ -174,10 +174,10 @@ function addLampiranRow(templateIdx){
   const card = document.createElement('div');
   card.className = 'lampiran-card';
   card.dataset.id = id;
-  const accept = tpl ? tpl.accept : 'application/pdf,image/*';
+  const accept = tpl ? tpl.accept : 'application/pdf,image/*,.xlsx,.xls,.csv';
   const multiple = tpl ? tpl.multiple : true;
   const placeholder = tpl ? tpl.title : '';
-  const hint = tpl ? tpl.hint : 'Upload PDF (otomatis jadi gambar di Word) atau JPG/PNG. Maksimal 5 MB per file.';
+  const hint = tpl ? tpl.hint : 'Upload PDF, Excel/CSV (otomatis jadi gambar di Word) atau JPG/PNG. Maksimal 5 MB per file.';
   card.innerHTML = `
     <div class="lampiran-header">
       <span class="lampiran-no">${lampiranRows.length}</span>
@@ -490,6 +490,78 @@ async function convertPdfToImages(file){
   return images;
 }
 
+/* === Excel/CSV → Images (render tabel sebagai gambar via html2canvas) === */
+async function convertExcelToImages(file){
+  const images = [];
+  if(typeof XLSX === 'undefined'){
+    images.error = 'Pustaka pembaca Excel (SheetJS) tidak tersedia (cek koneksi internet / CDN diblok)';
+    return images;
+  }
+  if(typeof html2canvas === 'undefined'){
+    images.error = 'Pustaka html2canvas tidak tersedia (cek koneksi internet / CDN diblok)';
+    return images;
+  }
+  try{
+    console.log(`[convertExcelToImages] Start convert: "${file.name}"`);
+    const buf = await fileToArrayBuffer(file);
+    const wb = XLSX.read(buf, {type:'array'});
+    const sheetNames = wb.SheetNames;
+    if(!sheetNames.length){ images.error = 'File Excel tidak memiliki sheet'; return images; }
+
+    for(let s = 0; s < sheetNames.length; s++){
+      const sheetName = sheetNames[s];
+      const sheet = wb.Sheets[sheetName];
+      const htmlStr = XLSX.utils.sheet_to_html(sheet, {id:`xlsx-render-${s}`, editable:false});
+
+      const container = document.createElement('div');
+      container.style.position = 'fixed';
+      container.style.left = '-99999px';
+      container.style.top = '0';
+      container.style.background = '#ffffff';
+      container.style.padding = '16px';
+      container.style.fontFamily = 'Arial, sans-serif';
+      container.innerHTML = `<div style="font-weight:700;font-size:14px;margin-bottom:8px;">${esc(sheetName)}</div>${htmlStr}`;
+
+      const table = container.querySelector('table');
+      if(table){
+        table.style.borderCollapse = 'collapse';
+        table.style.fontSize = '12px';
+        table.querySelectorAll('td, th').forEach(cell=>{
+          cell.style.border = '1px solid #999';
+          cell.style.padding = '4px 8px';
+          cell.style.whiteSpace = 'nowrap';
+        });
+      }
+      document.body.appendChild(container);
+
+      try{
+        const scale = 2;
+        const canvas = await html2canvas(container, {backgroundColor:'#ffffff', scale});
+        const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92);
+        if(!blob || blob.size < 200){
+          throw new Error(`Sheet "${sheetName}": render menghasilkan gambar kosong`);
+        }
+        const outBuf = await blobToArrayBuffer(blob);
+        images.push({
+          buffer: outBuf,
+          ext: 'jpeg',
+          widthEmu: Math.round(canvas.width * 9525 / scale),
+          heightEmu: Math.round(canvas.height * 9525 / scale),
+          fileName: `${file.name} (Sheet: ${sheetName})`,
+          pageCount: sheetNames.length
+        });
+        console.log(`[convertExcelToImages] Sheet "${sheetName}" selesai: ${canvas.width}x${canvas.height}px`);
+      } finally {
+        container.remove();
+      }
+    }
+  }catch(e){
+    console.error('[convertExcelToImages] FATAL ERROR:', e);
+    images.error = e.message || String(e);
+  }
+  return images;
+}
+
 /* === Media registry helper === */
 function createMediaStore(){
   const media = {};
@@ -511,9 +583,7 @@ function createMediaStore(){
   };
 }
 
-/* === Aspect-ratio-safe sizing helper ===
-   Menghitung ukuran EMU yang mempertahankan rasio aspek asli gambar,
-   diperkecil supaya muat dalam kotak maxWidthEmu x maxHeightEmu (tidak digepengkan). */
+/* === Aspect-ratio-safe sizing helper === */
 function fitImageEmu(widthPx, heightPx, maxWidthEmu, maxHeightEmu){
   const widthEmuNative = Math.round(widthPx * 9525);
   const heightEmuNative = Math.round(heightPx * 9525);
@@ -549,12 +619,16 @@ function getImageDimensions(buffer, fileNameHint){
 }
 
 /* === Full DOCX generation === */
-/* === Shared helper: proses satu file (PDF atau gambar) menjadi item gambar siap-tanam ===
+/* === Shared helper: proses satu file (PDF, Excel/CSV, atau gambar) menjadi item gambar siap-tanam ===
    Dipakai bersama oleh: upload Struktur Organisasi, upload Data Peserta, dan kartu Lampiran. */
 async function processFileToImageItems(f){
   const items = [];
   const errors = [];
   const isPdf = (f.type && f.type === 'application/pdf') || f.name.toLowerCase().endsWith('.pdf');
+  const isExcel = /\.(xlsx|xls|csv)$/i.test(f.name) ||
+    ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+     'application/vnd.ms-excel', 'text/csv'].includes(f.type);
+
   try{
     if(isPdf){
       if(typeof pdfjsLib === 'undefined'){
@@ -566,12 +640,20 @@ async function processFileToImageItems(f){
         errors.push(`PDF "${f.name}" gagal: ${pages.error || '0 halaman terbaca'}`);
       } else {
         pages.forEach(pg => items.push({
-          buffer: pg.buffer,
-          ext: pg.ext || 'jpeg',
-          widthEmu: pg.widthEmu,
-          heightEmu: pg.heightEmu,
-          fileName: f.name,
-          pageCount: pages.length
+          buffer: pg.buffer, ext: pg.ext || 'jpeg',
+          widthEmu: pg.widthEmu, heightEmu: pg.heightEmu,
+          fileName: f.name, pageCount: pages.length
+        }));
+      }
+    } else if(isExcel){
+      const sheets = await convertExcelToImages(f);
+      if(sheets.length === 0){
+        errors.push(`Excel "${f.name}" gagal: ${sheets.error || '0 sheet terbaca'}`);
+      } else {
+        sheets.forEach(sh => items.push({
+          buffer: sh.buffer, ext: sh.ext || 'jpeg',
+          widthEmu: sh.widthEmu, heightEmu: sh.heightEmu,
+          fileName: sh.fileName, pageCount: sh.pageCount
         }));
       }
     } else {
@@ -594,13 +676,11 @@ async function processFileToImageItems(f){
       let heightEmu = Math.round(dims.heightPx * 9525);
       if(widthEmu > MAX_W_EMU){
         const r = MAX_W_EMU / widthEmu;
-        widthEmu = MAX_W_EMU;
-        heightEmu = Math.round(heightEmu * r);
+        widthEmu = MAX_W_EMU; heightEmu = Math.round(heightEmu * r);
       }
       if(heightEmu > MAX_H_EMU){
         const r = MAX_H_EMU / heightEmu;
-        heightEmu = MAX_H_EMU;
-        widthEmu = Math.round(widthEmu * r);
+        heightEmu = MAX_H_EMU; widthEmu = Math.round(widthEmu * r);
       }
       items.push({ buffer: buf, ext, widthEmu, heightEmu, fileName: f.name });
     }
@@ -658,10 +738,10 @@ async function generateDocx(){
   try{
     const store = createMediaStore();
 
-    /* ---- Logo & TTD (dimensi asli dibaca supaya rasio aspek tidak gepeng) ---- */
+    /* ---- Logo & TTD ---- */
     const logoFile = document.getElementById('fileLogo').files[0];
     let logoRel = null;
-    let logoDims = null; // {widthPx, heightPx}
+    let logoDims = null;
     if(logoFile){
       const buf = await fileToArrayBuffer(logoFile);
       const ext = logoFile.type.includes('png') ? 'png' : 'jpeg';
@@ -681,8 +761,6 @@ async function generateDocx(){
       catch(e){ console.warn('Gagal baca dimensi TTD, pakai fallback rectangle:', e); }
     }
 
-    /* Ukuran kotak maksimum (EMU) untuk tiap posisi — gambar akan diperkecil
-       proporsional supaya muat, TANPA mengubah rasio aspek aslinya. */
     const logoCoverBox = logoDims ? fitImageEmu(logoDims.widthPx, logoDims.heightPx, 2800000, 2800000) : {widthEmu:2800000, heightEmu:2800000};
     const logoHeaderBox = logoDims ? fitImageEmu(logoDims.widthPx, logoDims.heightPx, 1400000, 1400000) : {widthEmu:1400000, heightEmu:1400000};
     const ttdBox = ttdDims ? fitImageEmu(ttdDims.widthPx, ttdDims.heightPx, 1400000, 800000) : {widthEmu:1200000, heightEmu:700000};
@@ -724,7 +802,7 @@ async function generateDocx(){
       processedLampiran.push(processed);
     }
 
-    /* ---- Struktur Organisasi: upload langsung, tampil di BAB I bagian D (bukan Lampiran) ---- */
+    /* ---- Struktur Organisasi ---- */
     const strukturFile = document.getElementById('fileStrukturOrganisasi').files[0];
     let strukturItems = [];
     let strukturErrors = [];
