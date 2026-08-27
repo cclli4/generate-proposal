@@ -337,6 +337,17 @@ function pPlain(text, opts={}){
 function pEmpty(){ return `<w:p><w:pPr><w:spacing w:after="80"/></w:pPr></w:p>`; }
 function pPageBreak(){ return `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`; }
 
+/* Section-break paragraph: closes the CURRENT section (the content before it),
+   optionally attaching a header to that section only, then starts a new page/section. */
+function pSectionBreak(opts={}){
+  const headerRef = opts.headerId ? `<w:headerReference w:type="default" r:id="${opts.headerId}"/>` : '';
+  return `<w:p><w:pPr><w:sectPr>
+    ${headerRef}
+    <w:pgSz w:w="11906" w:h="16838"/>
+    <w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="${opts.headerId ? '567' : '708'}" w:footer="708" w:gutter="0"/>
+  </w:sectPr></w:pPr></w:p>`;
+}
+
 function pBab(number, title){
   return pPlain(`BAB ${number}`, {bold:true, align:'center', size:32, after:60})
        + pPlain(title.toUpperCase(), {bold:true, align:'center', size:32, after:300});
@@ -761,6 +772,52 @@ async function generateDocx(){
       catch(e){ console.warn('Gagal baca dimensi TTD, pakai fallback rectangle:', e); }
     }
 
+    /* ---- Kop Surat (Letterhead header) ---- */
+    const kopSuratFile = document.getElementById('fileKopSurat') ? document.getElementById('fileKopSurat').files[0] : null;
+    let headerXml = null;
+    let headerRelsXml = null;
+    let headerMediaName = null;
+    let headerMediaBuf = null;
+    if(kopSuratFile){
+      const buf = await fileToArrayBuffer(kopSuratFile);
+      const ext = kopSuratFile.type.includes('png') ? 'png' : 'jpeg';
+      let dims = null;
+      try{ dims = await getImageDimensions(buf, kopSuratFile.name); }
+      catch(e){ console.warn('Gagal baca dimensi kop surat, pakai fallback lebar halaman:', e); }
+      // Ukuran kop surat dibatasi secukupnya saja (bukan selebar halaman penuh)
+      // supaya tidak melebar/stretch — sekitar 15cm lebar x 3cm tinggi maksimum,
+      // gambar tidak pernah diperbesar melebihi ukuran aslinya (lihat fitImageEmu).
+      const maxHeaderWidthEmu = 5400000;  // ±15 cm
+      const maxHeaderHeightEmu = 1080000; // ±3 cm
+      const box = dims
+        ? fitImageEmu(dims.widthPx, dims.heightPx, maxHeaderWidthEmu, maxHeaderHeightEmu)
+        : { widthEmu: maxHeaderWidthEmu, heightEmu: 900000 };
+
+      headerMediaName = `image_kopsurat.${ext}`;
+      headerMediaBuf = buf;
+      const headerRelId = 'rIdHeaderImg1';
+      headerRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="${headerRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${headerMediaName}"/>
+</Relationships>`;
+      headerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+  xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+  xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+  ${pImage(headerRelId, box.widthEmu, box.heightEmu, 'center')}
+</w:hdr>`;
+    }
+
+    // PENTING: di Word, sebuah section yang tidak mendeklarasikan headerReference
+    // sendiri akan MEWARISI header dari section sebelumnya ("link to previous").
+    // Supaya kop surat benar-benar berhenti setelah halaman Surat Permohonan,
+    // section terakhir (BAB I s/d Lampiran) perlu diberi header KOSONG secara
+    // eksplisit — bukan dibiarkan tanpa headerReference sama sekali.
+    const emptyHeaderXml = headerXml ? `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p/>
+</w:hdr>` : null;
+
     const logoCoverBox = logoDims ? fitImageEmu(logoDims.widthPx, logoDims.heightPx, 2800000, 2800000) : {widthEmu:2800000, heightEmu:2800000};
     const logoHeaderBox = logoDims ? fitImageEmu(logoDims.widthPx, logoDims.heightPx, 1400000, 1400000) : {widthEmu:1400000, heightEmu:1400000};
     const ttdBox = ttdDims ? fitImageEmu(ttdDims.widthPx, ttdDims.heightPx, 1400000, 800000) : {widthEmu:1200000, heightEmu:700000};
@@ -837,7 +894,7 @@ async function generateDocx(){
     body += pPlain(d.namaLembaga.toUpperCase(), {bold:true, align:'center', size:36, after:400});
     body += pPlain(`Alamat : ${d.alamatLembaga}`, {align:'center', size:24, after:80});
     if(d.emailLembaga) body += pPlain(`Email : ${d.emailLembaga}`, {align:'center', size:24, after:80});
-    body += pPageBreak();
+    body += pSectionBreak(); // tutup section Cover (tanpa header), lanjut ke halaman Surat Permohonan
 
     /* HALAMAN SURAT PERMOHONAN */
     if(logoRel){ body += pImage(logoRel, logoHeaderBox.widthEmu, logoHeaderBox.heightEmu, 'right'); }
@@ -867,7 +924,9 @@ async function generateDocx(){
     body += pPlain('Tembusan:', {after:80});
     body += pPlain('1. ............................', {after:40});
     body += pPlain('2. ............................', {after:400});
-    body += pPageBreak();
+    // Tutup section Surat Permohonan di sini — kop surat (jika diunggah) dipasang
+    // sebagai header KHUSUS section ini saja, sehingga hanya tampil di halaman ini.
+    body += pSectionBreak({headerId: headerXml ? 'rIdHeader1' : null});
 
     /* BAB I */
     body += pBab('I', 'PENDAHULUAN');
@@ -1047,6 +1106,11 @@ async function generateDocx(){
     /* =========================== XMLs =========================== */
     btn.textContent = 'Menyusun dokumen...';
 
+    // Section terakhir (BAB I s/d Lampiran): kalau kop surat diunggah, pasang
+    // header KOSONG eksplisit di sini agar tidak ikut mewarisi header dari
+    // section "Surat Permohonan" sebelumnya. Kop surat hanya dipasang pada
+    // section "Surat Permohonan" lewat pSectionBreak() di atas.
+    const finalHeaderRef = emptyHeaderXml ? '<w:headerReference w:type="default" r:id="rIdHeaderEmpty"/>' : '';
     const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
   xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -1054,6 +1118,7 @@ async function generateDocx(){
   <w:body>
     ${body}
     <w:sectPr>
+      ${finalHeaderRef}
       <w:pgSz w:w="11906" w:h="16838"/>
       <w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/>
     </w:sectPr>
@@ -1069,6 +1134,8 @@ async function generateDocx(){
   <Default Extension="jpg" ContentType="image/jpeg"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  ${headerXml ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : ''}
+  ${emptyHeaderXml ? '<Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : ''}
   <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
   <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
 </Types>`;
@@ -1083,6 +1150,8 @@ async function generateDocx(){
     const docRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  ${headerXml ? '<Relationship Id="rIdHeader1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>' : ''}
+  ${emptyHeaderXml ? '<Relationship Id="rIdHeaderEmpty" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/>' : ''}
   ${store.getRels().map(r=>`<Relationship Id="${r.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${r.target}"/>`).join('\n  ')}
 </Relationships>`;
 
@@ -1112,8 +1181,16 @@ async function generateDocx(){
     wordFolder.file('document.xml', documentXml);
     wordFolder.file('styles.xml', stylesXml);
     wordFolder.folder('_rels').file('document.xml.rels', docRels);
+    if(headerXml){
+      wordFolder.file('header1.xml', headerXml);
+      wordFolder.folder('_rels').file('header1.xml.rels', headerRelsXml);
+    }
+    if(emptyHeaderXml){
+      wordFolder.file('header2.xml', emptyHeaderXml);
+    }
     const mediaFolder = wordFolder.folder('media');
     Object.entries(store.getMedia()).forEach(([name, buf]) => mediaFolder.file(name, buf));
+    if(headerMediaName){ mediaFolder.file(headerMediaName, headerMediaBuf); }
     zip.folder('docProps').file('core.xml', coreXml);
     zip.folder('docProps').file('app.xml', appXml);
 
